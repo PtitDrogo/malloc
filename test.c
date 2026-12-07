@@ -9,7 +9,7 @@ int main(void) {
     for (int i = 0; i < ALLOC_SIZE; i++) {
         printf("%X", ptr[i]);
     }
-
+    printf("\n");
     struct rlimit rl;
     getrlimit(RLIMIT_AS, &rl);
     printf("LIMIT: soft: %lu, hard: %lu\n", (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);
@@ -19,7 +19,7 @@ int main(void) {
     ft_printf("Block address: %p\n", metadata);
     ft_printf("Size: %u bytes\n", (unsigned int)metadata->size);
     ft_printf("Free: %s\n", metadata->free ? "yes" : "no");
-    ft_printf("Next: %p\n", metadata->next);
+    ft_printf("Next: %p\n", metadata + 1);
     ft_printf("-------------------------\n");
 
     return 0;
