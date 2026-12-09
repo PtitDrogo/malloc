@@ -1,44 +1,41 @@
 #include "ft_malloc.h"
 
-#define ALLOC_SIZE 4000
+#define ALLOC_SIZE 6000
 
 int main(void) {
 
-    printf("page size = %li\n", sysconf(_SC_PAGESIZE));
-    printf("page size = %li\n", sysconf(_SC_PAGESIZE) / 32);
-    printf("page size = %li\n", sysconf(_SC_PAGESIZE) / 4);
+    // printf("page size = %li\n", sysconf(_SC_PAGESIZE));
+    // printf("page size = %li\n", sysconf(_SC_PAGESIZE) / 32);
+    // printf("page size = %li\n", sysconf(_SC_PAGESIZE) / 4);
 
-    size_t test1 = to_mmap_size(12);
-    size_t test2 = to_mmap_size(4000);
-    size_t test3 = to_mmap_size(12000);
+    // size_t test1 = to_mmap_size(12);
+    // size_t test2 = to_mmap_size(4000);
+    // size_t test3 = to_mmap_size(12000);
 
-    printf("test to mmap size %li\n", test1);
-    printf("test to mmap size %li\n", test2);
-    printf("test to mmap size %li\n", test3);
+    // printf("test to mmap size %li\n", test1);
+    // printf("test to mmap size %li\n", test2);
+    // printf("test to mmap size %li\n", test3);
 
-    printf("size of t_zone_hdr %li\n", sizeof(t_zone_hdr));
-    // size_t test4 = to_mmap_size(12);
-    // size_t test5 = to_mmap_size(12);
+    // printf("size of t_zone_hdr %li\n", sizeof(t_zone_hdr));
+    char *ptr;
+    for (int i = 0; i < 180; i++) {
+        ptr = ft_malloc(ALLOC_SIZE);
+    }
 
-    // char *ptr = ft_malloc(ALLOC_SIZE);
+    ft_show_alloc_mem();
+    printf("\n");
+    struct rlimit rl;
+    getrlimit(RLIMIT_AS, &rl);
+    printf("LIMIT: soft: %lu, hard: %lu\n", (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);
 
-    // for (int i = 0; i < ALLOC_SIZE; i++) {
-    //     printf("%X", ptr[i]);
-    // }
-    // printf("\n");
-    // struct rlimit rl;
-    // getrlimit(RLIMIT_AS, &rl);
-    // printf("LIMIT: soft: %lu, hard: %lu\n", (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);
+    t_block_hdr *metadata = (t_block_hdr *)ptr - 1;
 
-    // t_block_hdr *metadata = (t_block_hdr *)ptr - 1;
+    ft_printf("Block address: %p\n", metadata);
+    ft_printf("Size: %u bytes\n", (unsigned int)metadata->size);
+    ft_printf("Used: %s\n", metadata->used ? "yes" : "no");
+    ft_printf("-------------------------\n");
 
-    // ft_printf("Block address: %p\n", metadata);
-    // ft_printf("Size: %u bytes\n", (unsigned int)metadata->size);
-    // ft_printf("Free: %s\n", metadata->free ? "yes" : "no");
-    // ft_printf("Next: %p\n", metadata + 1);
-    // ft_printf("-------------------------\n");
-
-    // return 0;
+    return 0;
 }
 
 // int fd = open("README.MD", O_RDWR);

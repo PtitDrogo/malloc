@@ -17,14 +17,13 @@
 #define PAGE_SIZE sysconf(_SC_PAGESIZE) // Change this later so i dont syscall everytime ig.
 #define ALLOCS_PER_ZONE 128
 
-#define TINY 1
-#define SMALL 2
-#define LARGE 3
+typedef enum e_zone_type { TINY, SMALL, LARGE } t_zone_type;
+
 #define ALIGN16(n) (((n) + 15) & ~(size_t)15)
 
 typedef struct s_block_hdr {
     size_t size; // asked for size (for realloc) //we can potentially just store the size if we are being hackermen.
-    bool free;
+    bool used;
 } t_block_hdr;
 
 typedef struct s_zone_hdr {
@@ -32,7 +31,7 @@ typedef struct s_zone_hdr {
     // struct s_zone *prev; //Not super sure I need it but zones are kinda free.
     size_t total_size; // passed to mmap
     size_t used_count;
-    int type; // TINY/SMALL/LARGE
+    t_zone_type type;
 } t_zone_hdr;
 
 void *ft_malloc(size_t size);
