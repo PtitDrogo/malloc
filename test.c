@@ -4,25 +4,41 @@
 
 int main(void) {
 
-    char *ptr = ft_malloc(ALLOC_SIZE);
+    printf("page size = %li\n", sysconf(_SC_PAGESIZE));
+    printf("page size = %li\n", sysconf(_SC_PAGESIZE) / 32);
+    printf("page size = %li\n", sysconf(_SC_PAGESIZE) / 4);
 
-    for (int i = 0; i < ALLOC_SIZE; i++) {
-        printf("%X", ptr[i]);
-    }
-    printf("\n");
-    struct rlimit rl;
-    getrlimit(RLIMIT_AS, &rl);
-    printf("LIMIT: soft: %lu, hard: %lu\n", (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);
+    size_t test1 = to_mmap_size(12);
+    size_t test2 = to_mmap_size(4000);
+    size_t test3 = to_mmap_size(12000);
 
-    t_block *metadata = (t_block *)ptr - 1;
+    printf("test to mmap size %li\n", test1);
+    printf("test to mmap size %li\n", test2);
+    printf("test to mmap size %li\n", test3);
 
-    ft_printf("Block address: %p\n", metadata);
-    ft_printf("Size: %u bytes\n", (unsigned int)metadata->size);
-    ft_printf("Free: %s\n", metadata->free ? "yes" : "no");
-    ft_printf("Next: %p\n", metadata + 1);
-    ft_printf("-------------------------\n");
+    printf("size of t_zone_hdr %li\n", sizeof(t_zone_hdr));
+    // size_t test4 = to_mmap_size(12);
+    // size_t test5 = to_mmap_size(12);
 
-    return 0;
+    // char *ptr = ft_malloc(ALLOC_SIZE);
+
+    // for (int i = 0; i < ALLOC_SIZE; i++) {
+    //     printf("%X", ptr[i]);
+    // }
+    // printf("\n");
+    // struct rlimit rl;
+    // getrlimit(RLIMIT_AS, &rl);
+    // printf("LIMIT: soft: %lu, hard: %lu\n", (unsigned long)rl.rlim_cur, (unsigned long)rl.rlim_max);
+
+    // t_block_hdr *metadata = (t_block_hdr *)ptr - 1;
+
+    // ft_printf("Block address: %p\n", metadata);
+    // ft_printf("Size: %u bytes\n", (unsigned int)metadata->size);
+    // ft_printf("Free: %s\n", metadata->free ? "yes" : "no");
+    // ft_printf("Next: %p\n", metadata + 1);
+    // ft_printf("-------------------------\n");
+
+    // return 0;
 }
 
 // int fd = open("README.MD", O_RDWR);
