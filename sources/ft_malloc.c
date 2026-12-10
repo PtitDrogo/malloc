@@ -15,8 +15,6 @@ static t_zone_hdr *g_heap = NULL;
 #define SET_FREE(h) ((h)->size |= FREE_BIT)
 #define SET_USED(h) ((h)->size &= ~FREE_BIT)
 
-// Introducing "ft_" in front of each function while coding them
-
 t_zone_type get_alloc_type(size_t size) {
     int alloc_type;
     if (size <= 128) {
@@ -28,19 +26,6 @@ t_zone_type get_alloc_type(size_t size) {
     }
     return alloc_type;
 }
-
-/*
-    [t_zone_hdr HEADER]
-    [t_block HEADER]
-    [              ] // size = 128 || 4096 || infinite
-    [t_block HEADER]
-    [              ]
-    [t_block HEADER]
-    [              ]
-    [t_block HEADER]
-    [              ]
-
-*/
 
 static size_t get_block_size(t_zone_type alloc_type) { return PAGE_SIZE / (alloc_type == TINY ? 32 : 1); }
 
@@ -55,16 +40,16 @@ size_t to_mmap_size(size_t size) {
     return new_size + sizeof(t_zone_hdr);
 }
 
-static bool has_zone_of_type(t_zone_type type) {
+static bool has_other_zone_of_type(t_zone_hdr *self) {
     for (t_zone_hdr *z = g_heap; z; z = z->next) {
-        if (z->type == type) {
+        if (z != self && z->type == self->type) {
             return true;
         }
     }
     return false;
 }
 
-static void unlink_list(t_zone_hdr *cur, t_zone_hdr *prev) {
+static void unlink_list(const t_zone_hdr *cur, t_zone_hdr *prev) {
     if (!prev) {
         g_heap = cur->next;
     } else {
@@ -72,9 +57,62 @@ static void unlink_list(t_zone_hdr *cur, t_zone_hdr *prev) {
     }
 }
 
+static void link_list(t_zone_hdr *zone) {
+    t_zone_hdr **link = &g_heap;
+    while (*link) {
+        link = &(*link)->next;
+    }
+    *link = zone;
+}
+
+// Returns the start of mmap memory
+static t_zone_hdr *create_zone(size_t size) {
+    t_zone_type type = get_alloc_type(size);
+    size_t total_size = to_mmap_size(size);
+
+    void *ptr = mmap(NULL, total_size, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+    if (ptr == MAP_FAILED) {
+        perror("mmap");
+        return NULL;
+    }
+
+    t_zone_hdr *zone = (t_zone_hdr *)ptr;
+    *zone = (t_zone_hdr){
+        .next = NULL,
+        .total_size = total_size,
+        .type = type,
+        .used_count = 1,
+    };
+
+    t_block_hdr *block = (t_block_hdr *)(zone + 1);
+    block->used = true;
+    block->size = size;
+
+    return zone;
+}
+
+static t_meta_data_ptr find_meta_data(const void *ptr) {
+    t_zone_hdr *prev = NULL;
+    for (t_zone_hdr *z = g_heap; z; prev = z, z = z->next) {
+        if ((char *)ptr <= (char *)z || (char *)ptr >= (char *)z + z->total_size)
+            continue;
+
+        size_t count = (z->type == LARGE) ? 1 : ALLOCS_PER_ZONE;
+        size_t stride = get_block_size(z->type) + sizeof(t_block_hdr);
+
+        for (size_t i = 0; i < count; i++) {
+            t_block_hdr *b = (t_block_hdr *)((char *)(z + 1) + i * stride);
+            if (b + 1 == ptr) {
+                return (t_meta_data_ptr){z, b, prev};
+            }
+        }
+        return (t_meta_data_ptr){NULL, NULL, NULL};
+    }
+    return (t_meta_data_ptr){NULL, NULL, NULL};
+}
+
 void *ft_malloc(size_t size) {
-    // NOTE this assumes i have no metadata what so ever, which is not true !
-    if (size == 0 || size > SIZE_MAX - 15) {
+    if (size == 0 || size > SIZE_MAX - 15 - sizeof(t_zone_hdr) - sizeof(t_block_hdr)) {
         return NULL;
     }
 
@@ -101,35 +139,11 @@ void *ft_malloc(size_t size) {
             zone = zone->next;
         }
     }
-
-    size_t total_size = to_mmap_size(size);
-    void *ptr = mmap(NULL, total_size, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
-    if (ptr == MAP_FAILED) {
-        perror("mmap");
+    t_zone_hdr *ptr = create_zone(size);
+    if (!ptr)
         return NULL;
-    }
-
-    // Lets pretend this is the case where nothing has been allocated yet.
-    printf("total_size = %zu\n", total_size);
-
-    t_zone_hdr *zone = (t_zone_hdr *)ptr;
-    *zone = (t_zone_hdr){
-        .next = NULL,
-        .total_size = total_size,
-        .type = alloc_type,
-        .used_count = 1,
-    };
-    t_block_hdr *block = (t_block_hdr *)(zone + 1);
-    block->used = true;
-    block->size = size;
-
-    t_zone_hdr **link = &g_heap;
-    while (*link) {
-        link = &(*link)->next;
-    }
-    *link = zone;
-
-    return block + 1;
+    link_list(ptr);
+    return (char*)ptr + sizeof(t_zone_hdr) + sizeof(t_block_hdr);
 }
 
 // A classic ft_free implementation just dereference the given pointer to flip the boolean.
@@ -141,76 +155,80 @@ void ft_free(void *ptr) {
         return;
     }
 
-    t_zone_hdr *cur_zone = g_heap;
-    t_zone_hdr *prev = NULL;
-    while (cur_zone) {
-        bool isPtrInZone = (char *)ptr > (char *)cur_zone && (char *)ptr < (char *)cur_zone + cur_zone->total_size;
-        if (isPtrInZone) {
-            t_block_hdr *cur_block = (t_block_hdr *)(cur_zone + 1);
+    t_meta_data_ptr ptr_hdrs = find_meta_data(ptr);
+    t_block_hdr *block = ptr_hdrs.block;
+    t_zone_hdr *zone = ptr_hdrs.zone;
+    if (!block || !zone)
+        return;
 
-            if (cur_zone->type == LARGE) {
-                if (ptr == cur_block + 1 && !cur_block->used) {
-                    cur_block->used = false;
-                    cur_zone->used_count--;
-                    unlink_list(cur_zone, prev);
-                    munmap(cur_zone, cur_zone->total_size);
-                }
-                return;
-            }
-
-            size_t total_block_size = get_block_size(cur_zone->type) + sizeof(t_block_hdr);
-            for (size_t i = 0; i < ALLOCS_PER_ZONE; i++) {
-                t_block_hdr *b = (t_block_hdr *)((char *)cur_block + (i * total_block_size));
-                if ((b + 1) == ptr) {
-                    if (!b->used) {
-                        b->used = false;
-                        cur_zone->used_count--;
-                    }
-
-                    if (!cur_zone->used_count && has_zone_of_type(cur_zone->type)) {
-                        unlink_list(cur_zone, prev);
-                        munmap(cur_zone, cur_zone->total_size);
-                    }
-                    return;
-                }
-            }
+    if (zone->type == LARGE) {
+        if (block->used) {
+            block->used = false;
+            zone->used_count--;
+            unlink_list(zone, ptr_hdrs.prev);
+            munmap(zone, zone->total_size);
         }
-        prev = cur_zone;
-        cur_zone = cur_zone->next;
+        return;
+    }
+    if (!block->used) {
+        return;
+    }
+    block->used = false;
+    zone->used_count--;
+    if (!zone->used_count && has_other_zone_of_type(zone)) {
+        unlink_list(zone, ptr_hdrs.prev);
+        munmap(zone, zone->total_size);
     }
     return;
 }
 
 void *ft_realloc(void *ptr, size_t size) {
-    (void)ptr;
-    (void)size;
-    return (NULL);
+    if (!ptr)
+        return ft_malloc(size);
+    if (size == 0) {
+        ft_free(ptr);
+        return NULL;
+    }
+
+    t_meta_data_ptr ptr_hdrs = find_meta_data(ptr);
+    if (!ptr_hdrs.block || !ptr_hdrs.block->used)
+        return NULL;
+
+    size_t capacity = (ptr_hdrs.zone->type == LARGE) ? ptr_hdrs.block->size : get_block_size(ptr_hdrs.zone->type);
+    if (size <= capacity) {
+        ptr_hdrs.block->size = size;
+        return ptr;
+    }
+
+    void *new_ptr = ft_malloc(size);
+    if (!new_ptr)
+        return NULL;
+    ft_memcpy(new_ptr, ptr, MIN(ptr_hdrs.block->size, size));
+    ft_free(ptr);
+    return new_ptr;
 }
 
-
-//Buggy stuff that doesnt really work cuz vibed, fix tomorrow.
-static void print_zone(t_zone_hdr *zone, size_t *total) {
-    static const char *names[] = {"", "TINY", "SMALL", "LARGE"};
+static void print_zone(const t_zone_hdr *zone, size_t *total) {
+    static const char *names[] = {"TINY", "SMALL", "LARGE"};
     printf("%s : %p\n", names[zone->type], (void *)zone);
 
     size_t count = (zone->type == LARGE) ? 1 : ALLOCS_PER_ZONE;
-    size_t stride = (zone->type == LARGE) ? 0
-                  : get_block_size(zone->type) + sizeof(t_block_hdr);
+    size_t stride = (zone->type == LARGE) ? 0 : get_block_size(zone->type) + sizeof(t_block_hdr);
 
     for (size_t i = 0; i < count; i++) {
-        t_block_hdr *b = (t_block_hdr *)((char *)(zone + 1) + i * stride);
-        if (!b->used) {
+        t_block_hdr *block = (t_block_hdr *)(((char *)(zone + 1)) + i * stride);
+        if (!block->used) {
             continue;
         }
-        char *start = (char *)(b + 1);
-        printf("%p - %p : %zu bytes\n", (void *)start, (void *)(start + b->size), b->size);
-        *total += b->size;
+        char *start = (char *)(block + 1);
+        printf("%p - %p : %zu bytes\n", start, start + block->size, block->size);
+        *total += block->size;
     }
 }
 
 void ft_show_alloc_mem(void) {
     size_t total = 0;
-    ft_printf("Salut la team\n");
+    ft_printf("Load bearing ft_printfs\n");
 
     for (t_zone_hdr *z = g_heap; z; z = z->next) {
         print_zone(z, &total);

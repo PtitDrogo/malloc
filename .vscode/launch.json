@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug test_malloc",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/test_malloc",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "preLaunchTask": "make test"
+        }
+    ]
+}

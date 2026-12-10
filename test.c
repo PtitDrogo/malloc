@@ -1,6 +1,7 @@
 #include "ft_malloc.h"
+#include "stdint.h"
 
-#define ALLOC_SIZE 6000
+#define ALLOC_SIZE 60
 
 int main(void) {
 
@@ -18,9 +19,23 @@ int main(void) {
 
     // printf("size of t_zone_hdr %li\n", sizeof(t_zone_hdr));
     char *ptr;
-    for (int i = 0; i < 180; i++) {
+    // for (int i = 0; i < 130; i++) {
+    //     ptr = ft_malloc(ALLOC_SIZE);
+    // }
+
+    // for (int i = 0; i < 130; i++) {
+    //     ptr = ft_malloc(4000);
+    // }
+
+    for (int i = 0; i < 5; i++) {
         ptr = ft_malloc(ALLOC_SIZE);
+        if (!ptr) {
+            printf("we got Null lets return\n");
+            return 1;
+        }
     }
+    printf("SIZE MAX = : %lu\n", SIZE_MAX);
+    // ptr[SIZE_MAX - 16] = 'C';
 
     ft_show_alloc_mem();
     printf("\n");
