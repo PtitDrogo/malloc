@@ -43,7 +43,7 @@ char	*get_next_line(int fd);
 void	ft_putncount_str(char *str, int *size);
 void	ft_putncount_char(char c, int *size);
 void	ft_putnbr(int nbr, int *size);
-void	ft_putunsign(unsigned int nbr, char *base, int *size);
+void	ft_putunsign(size_t nbr, char *base, int *size);
 void	ft_print_ptr(unsigned long long ptr, int *size);
 int		ft_printf(const char *text, ...);
 

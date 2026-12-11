@@ -259,13 +259,13 @@ void *ft_realloc(void *ptr, size_t size) {
 
 static void print_zone(const t_zone_hdr *zone, size_t *total) {
     static const char *names[] = {"TINY", "SMALL", "LARGE"};
-    printf("%s : %p\n", names[zone->type], (void *)zone);
+    ft_printf("%s : %p\n", names[zone->type], (void *)zone);
 
     const t_block_hdr *block = (const t_block_hdr *)(zone + 1);
     while (block) {
         if (block->used) {
             char *start = (char *)(block + 1);
-            printf("%p - %p : %zu bytes\n", start, start + block->size, block->size);
+            ft_printf("%p - %p : %zu bytes\n", start, start + block->size, block->size);
             *total += block->size;
         }
         block = (zone->type == LARGE) ? NULL : next_block(zone, block);
@@ -274,10 +274,10 @@ static void print_zone(const t_zone_hdr *zone, size_t *total) {
 
 void show_alloc_mem(void) {
     size_t total = 0;
-    ft_printf("Load bearing ft_printfs\n");
+    ft_printf("Load bearing ft_ft_printfs\n");
 
     for (t_zone_hdr *z = g_heap; z; z = z->next) {
         print_zone(z, &total);
     }
-    printf("Total : %zu bytes\n", total);
+    ft_printf("Total : %zu bytes\n", total);
 }

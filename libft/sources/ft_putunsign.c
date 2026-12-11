@@ -14,7 +14,7 @@
 
 static unsigned int	ft_base_length(char *base);
 
-void	ft_putunsign(unsigned int nbr, char *base, int *size)
+void	ft_putunsign(size_t nbr, char *base, int *size)
 {
 	unsigned int		base_len;
 
