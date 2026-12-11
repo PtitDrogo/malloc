@@ -23,13 +23,12 @@ typedef enum e_zone_type { TINY, SMALL, LARGE } t_zone_type;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 typedef struct s_block_hdr {
-    size_t size; // asked for size (for realloc) //we can potentially just store the size if we are being hackermen.
+    size_t size; // asked for size (for realloc)
     bool used;
 } t_block_hdr;
 
 typedef struct s_zone_hdr {
     struct s_zone_hdr *next;
-    // struct s_zone_hdr *prev; //for realloc and stuff
     size_t total_size; // passed to mmap
     size_t used_count;
     t_zone_type type;
@@ -44,6 +43,6 @@ typedef struct s_meta_data_ptr {
 void *ft_malloc(size_t size);
 void ft_free(void *ptr);
 void *ft_realloc(void *ptr, size_t size);
-void ft_show_alloc_mem(void);
+void show_alloc_mem(void);
 
 #endif

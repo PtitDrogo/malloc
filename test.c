@@ -37,7 +37,7 @@ int main(void) {
     printf("SIZE MAX = : %lu\n", SIZE_MAX);
     // ptr[SIZE_MAX - 16] = 'C';
 
-    ft_show_alloc_mem();
+    show_alloc_mem();
     printf("\n");
     struct rlimit rl;
     getrlimit(RLIMIT_AS, &rl);
