@@ -4,16 +4,7 @@
 
 // Points to the first allocated zone header.
 static t_zone_hdr *g_heap = NULL;
-// static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
-
-// tricks to store the free bit into the aligned size.
-// Technicaly breaks the exemple in the subject, but idc maybe i can be a cool kid.
-#define FREE_BIT 1UL
-
-#define GET_SIZE(h) ((h)->size & ~(size_t)15)
-#define IS_FREE(h) ((h)->size & FREE_BIT)
-#define SET_FREE(h) ((h)->size |= FREE_BIT)
-#define SET_USED(h) ((h)->size &= ~FREE_BIT)
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
 t_zone_type get_alloc_type(size_t size) {
     int alloc_type;
@@ -46,7 +37,6 @@ size_t to_mmap_size(size_t size) {
         new_size = (get_block_size(alloc_type) + sizeof(t_block_hdr)) * ALLOCS_PER_ZONE;
     }
 
-    // round to page per subject
     size_t page = sysconf(_SC_PAGESIZE);
     return (new_size + sizeof(t_zone_hdr) + page - 1) / page * page;
 }
@@ -60,13 +50,13 @@ static bool has_other_zone_of_type(t_zone_hdr *self) {
     return false;
 }
 
-// block is free, and b->size is already a multiple of 16
+// block is free, and b->size is aligned
 static void split(t_block_hdr *block, size_t requested) {
     size_t need = ALIGN16(requested);
 
-    if (block->size > need) {
+    if (block->size >= need + sizeof(t_block_hdr)) {
         t_block_hdr *rest = (t_block_hdr *)((char *)block + sizeof(t_block_hdr) + need);
-        rest->size = block->size - need - sizeof(*rest);
+        rest->size = block->size - need - sizeof(t_block_hdr);
         rest->used = false;
     }
     block->size = requested;
@@ -151,14 +141,13 @@ static void coalesce(t_zone_hdr *zone) {
     }
 }
 
-void *ft_malloc(size_t size) {
+void *malloc_unlocked(size_t size) {
     if (size == 0 || size > SIZE_MAX - 15 - sizeof(t_zone_hdr) - sizeof(t_block_hdr) - PAGE_SIZE) {
         return NULL;
     }
 
     t_zone_type alloc_type = get_alloc_type(size);
 
-    // Use already allocated memory
     if (g_heap && alloc_type != LARGE) {
         t_zone_hdr *zone = g_heap;
         while (zone) {
@@ -175,7 +164,6 @@ void *ft_malloc(size_t size) {
         }
     }
 
-    // Below code should stay the same, its for when we are creating a brand new zone, nothing changes.
     t_zone_hdr *ptr = create_zone(size);
     if (!ptr)
         return NULL;
@@ -183,11 +171,8 @@ void *ft_malloc(size_t size) {
     return (char *)ptr + sizeof(t_zone_hdr) + sizeof(t_block_hdr);
 }
 
-// A classic ft_free implementation just dereference the given pointer to flip the boolean.
-// I am not 99% sure that a segfault on free will be tolerated by the 42 tests.
-// So here we iterate through all the allocated zones to make sure the given pointer actually exists.
-
-void ft_free(void *ptr) {
+// we don't trust ptr, hence this implementation.
+void free_unlocked(void *ptr) {
     if (ptr == NULL) {
         return;
     }
@@ -220,16 +205,16 @@ void ft_free(void *ptr) {
         munmap(zone, zone->total_size);
         return;
     }
-    // so now below I should just coalesce my shit.
+
     coalesce(zone);
     return;
 }
 
-void *ft_realloc(void *ptr, size_t size) {
+void *realloc_unlocked(void *ptr, size_t size) {
     if (!ptr)
-        return ft_malloc(size);
+        return malloc_unlocked(size);
     if (size == 0) {
-        ft_free(ptr);
+        free_unlocked(ptr);
         return NULL;
     }
 
@@ -249,11 +234,11 @@ void *ft_realloc(void *ptr, size_t size) {
         return ptr;
     }
 
-    void *new_ptr = ft_malloc(size);
+    void *new_ptr = malloc_unlocked(size);
     if (!new_ptr)
         return NULL;
     ft_memcpy(new_ptr, ptr, MIN(ptr_hdrs.block->size, size));
-    ft_free(ptr);
+    free_unlocked(ptr);
     return new_ptr;
 }
 
@@ -272,12 +257,33 @@ static void print_zone(const t_zone_hdr *zone, size_t *total) {
     }
 }
 
+void *malloc(size_t size) {
+    pthread_mutex_lock(&g_lock);
+    void *result = malloc_unlocked(size);
+    pthread_mutex_unlock(&g_lock);
+    return result;
+}
+
+void free(void *ptr) {
+    pthread_mutex_lock(&g_lock);
+    free_unlocked(ptr);
+    pthread_mutex_unlock(&g_lock);
+}
+
+void *realloc(void *ptr, size_t size) {
+    pthread_mutex_lock(&g_lock);
+    void *result = realloc_unlocked(ptr, size);
+    pthread_mutex_unlock(&g_lock);
+    return result;
+}
+
 void show_alloc_mem(void) {
+    pthread_mutex_lock(&g_lock);
     size_t total = 0;
-    ft_printf("Load bearing ft_ft_printfs\n");
 
     for (t_zone_hdr *z = g_heap; z; z = z->next) {
         print_zone(z, &total);
     }
     ft_printf("Total : %zu bytes\n", total);
+    pthread_mutex_unlock(&g_lock);
 }

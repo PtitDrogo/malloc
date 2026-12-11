@@ -13,7 +13,7 @@ int main() {
     i = 1;
     alignment = 2 * sizeof(size_t);
     while (i <= 100) {
-        addr = (char *)ft_malloc(i);
+        addr = (char *)malloc(i);
         if (addr == NULL) {
             print("Failed to allocate memory\n");
             exit(1);
@@ -23,7 +23,7 @@ int main() {
             exit(1);
         }
         i++;
-        ft_free(addr);
+        free(addr);
     }
     show_alloc_mem();
 }

@@ -18,7 +18,7 @@ int main(void) {
         }
         addr[0] = 42;
 
-        ft_free(addr);
+        free(addr);
         i++;
     }
 

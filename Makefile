@@ -44,8 +44,7 @@ $(NAME): $(OBJS) $(LIBFT)
 	@echo "$(GREEN)$(NAME) compiled!$(RESET)"
 
 test: all ./tests/test.c
-#$(CFLAGS)
-	@$(CC) $(INCLUDES) ./tests/test.c -o test_malloc \
+	@$(CC) $(INCLUDES) $(CFLAGS) ./tests/test8.c -o test \
 		-L. -lft_malloc -Wl,-rpath,'$$ORIGIN'
 	@echo "$(GREEN)test_malloc compiled!$(RESET)"
 

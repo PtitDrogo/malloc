@@ -28,8 +28,10 @@ int ft_printf(const char *text, ...) {
         if (text[i] == '%' && text[i + 1] == 'z' && text[i + 2] == 'u') {
             ft_putunsign(va_arg(argptr, size_t), "0123456789", &actual_size);
             i += 2;
-        }
-        if (text[i] == '%') {
+        } else if (text[i] == '%' && text[i + 1] == 'l' && text[i + 2] == 'u') {
+            ft_putunsign(va_arg(argptr, size_t), "0123456789", &actual_size);
+            i += 2;
+        } else if (text[i] == '%') {
             i++;
             ft_special_char(text[i], argptr, &actual_size);
         } else

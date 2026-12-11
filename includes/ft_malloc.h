@@ -40,9 +40,9 @@ typedef struct s_meta_data_ptr {
     t_zone_hdr *prev;
 } t_meta_data_ptr;
 
-void *ft_malloc(size_t size);
-void ft_free(void *ptr);
-void *ft_realloc(void *ptr, size_t size);
+void *malloc(size_t size);
+void free(void *ptr);
+void *realloc(void *ptr, size_t size);
 void show_alloc_mem(void);
 
 #endif
