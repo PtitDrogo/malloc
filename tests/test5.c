@@ -1,9 +1,20 @@
-#include "../includes/ft_malloc.h"
+// #include "../includes/ft_malloc.h"
 
 #define M (1024 * 1024)
+#include <stdlib.h>
+#include <mcheck.h>
+
+void show_alloc_mem(void);
+void show_alloc_mem_ex(void);
 
 int main() {
+    mtrace();
     void *a = malloc(1);
+    void *great = realloc(a, 15);
+    void *great2 = realloc(great, 1);
+    void *great3 = realloc(great2, 5000);
+    free(great);
+    free(great3);
     void *b = malloc(2);
     void *c = malloc(4);
     void *d = malloc(8);
@@ -21,7 +32,8 @@ int main() {
     void *p = malloc(16 * M);
     void *q = malloc(128 * M);
 
-    show_alloc_mem();
+    mtrace();
+    // show_alloc_mem();
     free(a);
     free(b);
     free(c);
@@ -39,5 +51,7 @@ int main() {
     free(o);
     free(p);
     free(q);
+    // show_alloc_mem_ex();
+    mtrace();
     return (0);
 }

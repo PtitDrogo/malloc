@@ -2,6 +2,11 @@
 #define MALLOC_H
 
 #define _DEFAULT_SOURCE
+#ifndef _GNU_SOURCE
+# define _GNU_SOURCE
+#endif
+
+#include "errno.h"
 
 #include "libft.h"
 #include <fcntl.h>

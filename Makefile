@@ -12,6 +12,7 @@ LIBFT_DIR  = libft
 LIBFT      = $(LIBFT_DIR)/libft.a
 
 SRCS       = $(SRCS_DIR)/ft_malloc.c \
+			 $(SRCS_DIR)/debug.c \
 				
 OBJS       = $(SRCS:$(SRCS_DIR)/%.c=$(OBJS_DIR)/%.o)
 
@@ -43,8 +44,8 @@ $(NAME): $(OBJS) $(LIBFT)
 	@printf $(UP)$(CUT)
 	@echo "$(GREEN)$(NAME) compiled!$(RESET)"
 
-test: all ./tests/test.c
-	@$(CC) $(INCLUDES) $(CFLAGS) ./tests/test8.c -o test \
+test: all ./tests/test5.c
+	@$(CC) $(INCLUDES) $(CFLAGS) ./tests/test5.c -o test \
 		-L. -lft_malloc -Wl,-rpath,'$$ORIGIN'
 	@echo "$(GREEN)test_malloc compiled!$(RESET)"
 

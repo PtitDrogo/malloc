@@ -1,10 +1,10 @@
 #include "ft_malloc.h"
+#include "../includes/debug.h"
 #include <pthread.h>
 #include <stdint.h>
 
-// Points to the first allocated zone header.
 static t_zone_hdr *g_heap = NULL;
-static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
 t_zone_type get_alloc_type(size_t size) {
     int alloc_type;
@@ -173,7 +173,7 @@ void *malloc_unlocked(size_t size) {
     if (result && getenv("FT_MALLOC_SCRIBBLE")) {
         ft_memset(result, SCRIBBLE_NEW, size);
     }
-    return ptr;
+    return result;
 }
 
 // we don't trust ptr, hence this implementation.
@@ -259,9 +259,9 @@ static void print_zone(const t_zone_hdr *zone, size_t *total) {
 }
 
 void *malloc(size_t size) {
-    ft_printf("Salut c'est ton malloc\n");
     pthread_mutex_lock(&g_lock);
     void *result = malloc_unlocked(size);
+    record((t_event){'+', NULL, result, size, __builtin_return_address(0)});
     pthread_mutex_unlock(&g_lock);
     return result;
 }
@@ -269,12 +269,14 @@ void *malloc(size_t size) {
 void free(void *ptr) {
     pthread_mutex_lock(&g_lock);
     free_unlocked(ptr);
+    record((t_event){'-', ptr, NULL, 0, __builtin_return_address(0)});
     pthread_mutex_unlock(&g_lock);
 }
 
 void *realloc(void *ptr, size_t size) {
     pthread_mutex_lock(&g_lock);
     void *result = realloc_unlocked(ptr, size);
+    record((t_event){'>', ptr, result, size, __builtin_return_address(0)});
     pthread_mutex_unlock(&g_lock);
     return result;
 }
@@ -288,4 +290,16 @@ void show_alloc_mem(void) {
     }
     ft_printf("Total : %zu bytes\n", total);
     pthread_mutex_unlock(&g_lock);
+}
+
+//WIP
+void show_hex_dump() {
+    for (t_zone_hdr *zone = g_heap; zone; zone = zone->next) {
+        for (t_block_hdr *block = zone + 1; block; block = (t_block_hdr *)((char *)block + block->size)) {
+            for (size_t i = 0 + sizeof(t_block_hdr); i < block->size + sizeof(t_block_hdr); i++) {
+                ft_printf("%X", block[i]);
+            }
+        }
+        ft_printf("\n");
+    }
 }
