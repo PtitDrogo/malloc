@@ -22,6 +22,9 @@ typedef enum e_zone_type { TINY, SMALL, LARGE } t_zone_type;
 #define ALIGN16(n) (((n) + 15) & ~(size_t)15)
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
+#define SCRIBBLE_NEW 0xAA
+#define SCRIBBLE_FREE 0x55
+
 typedef struct s_block_hdr {
     size_t size; // asked for size (for realloc)
     bool used;

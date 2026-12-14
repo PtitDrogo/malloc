@@ -168,7 +168,12 @@ void *malloc_unlocked(size_t size) {
     if (!ptr)
         return NULL;
     link_list(ptr);
-    return (char *)ptr + sizeof(t_zone_hdr) + sizeof(t_block_hdr);
+
+    void *result = (char *)ptr + sizeof(t_zone_hdr) + sizeof(t_block_hdr);
+    if (result && getenv("FT_MALLOC_SCRIBBLE")) {
+        ft_memset(result, SCRIBBLE_NEW, size);
+    }
+    return ptr;
 }
 
 // we don't trust ptr, hence this implementation.
@@ -180,26 +185,22 @@ void free_unlocked(void *ptr) {
     t_meta_data_ptr ptr_hdrs = find_meta_data(ptr);
     t_block_hdr *block = ptr_hdrs.block;
     t_zone_hdr *zone = ptr_hdrs.zone;
-    if (!block || !zone)
+    if (!block || !zone || !block->used)
         return;
 
-    if (zone->type == LARGE) {
-        if (block->used) {
-            block->used = false;
-            zone->used_count--;
-            unlink_list(zone, ptr_hdrs.prev);
-            munmap(zone, zone->total_size);
-        }
-        return;
-    }
-
-    if (!block->used) {
-        return;
+    if (getenv("FT_MALLOC_SCRIBBLE")) {
+        ft_memset(ptr, SCRIBBLE_FREE, block->size);
     }
 
     block->used = false;
-    block->size = ALIGN16(block->size);
     zone->used_count--;
+    if (zone->type == LARGE) {
+        unlink_list(zone, ptr_hdrs.prev);
+        munmap(zone, zone->total_size);
+        return;
+    }
+
+    block->size = ALIGN16(block->size);
     if (!zone->used_count && has_other_zone_of_type(zone)) {
         unlink_list(zone, ptr_hdrs.prev);
         munmap(zone, zone->total_size);
@@ -258,6 +259,7 @@ static void print_zone(const t_zone_hdr *zone, size_t *total) {
 }
 
 void *malloc(size_t size) {
+    ft_printf("Salut c'est ton malloc\n");
     pthread_mutex_lock(&g_lock);
     void *result = malloc_unlocked(size);
     pthread_mutex_unlock(&g_lock);
