@@ -1,57 +1,42 @@
-// #include "../includes/ft_malloc.h"
+#include "../includes/ft_malloc.h"
 
 #define M (1024 * 1024)
-#include <stdlib.h>
 #include <mcheck.h>
-
-void show_alloc_mem(void);
-void show_alloc_mem_ex(void);
+#include <stdlib.h>
 
 int main() {
-    mtrace();
-    void *a = malloc(1);
-    void *great = realloc(a, 15);
-    void *great2 = realloc(great, 1);
-    void *great3 = realloc(great2, 5000);
-    free(great);
-    free(great3);
-    void *b = malloc(2);
-    void *c = malloc(4);
-    void *d = malloc(8);
-    void *e = malloc(16);
-    void *f = malloc(32);
-    void *g = malloc(64);
-    void *h = malloc(128);
-    void *i = malloc(256);
-    void *j = malloc(512);
-    void *k = malloc(1024);
-    void *l = malloc(1024 * 2);
-    void *m = malloc(1024 * 4);
-    void *n = malloc(1024 * 32);
-    void *o = malloc(M);
-    void *p = malloc(16 * M);
-    void *q = malloc(128 * M);
+    // malloc(5000);
 
     mtrace();
+    char *a = malloc(20);
+    char *b = malloc(500);
+    char *c = malloc(500);
+    char *d = malloc(500);
+    char *awd = malloc(5000);
+    char *pp = malloc(5000);
+    char *ppp = malloc(5000);
+    char *zz = malloc(5000);
+    free(awd);
+    free(pp);
+    free(ppp);
+    free(zz);
+    memcpy(a, "Salut la team", 14);
+    memcpy(b, "Salut la team 1", 16);
+    memcpy(c, "Salut la team 2", 16);
+    memcpy(d, "Salut la team 3", 16);
+
+    // printf("\n");
+
+    // malloc(15);
+    // show_hex_dump(a);
+
     // show_alloc_mem();
-    free(a);
     free(b);
     free(c);
+    // show_alloc_mem();
+    // show_hex_dump(NULL);
+    free(a);
     free(d);
-    free(e);
-    free(f);
-    free(g);
-    free(h);
-    free(i);
-    free(j);
-    free(k);
-    free(l);
-    free(m);
-    free(n);
-    free(o);
-    free(p);
-    free(q);
-    // show_alloc_mem_ex();
-    mtrace();
+
     return (0);
 }
