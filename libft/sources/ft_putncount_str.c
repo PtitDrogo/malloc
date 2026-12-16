@@ -14,14 +14,14 @@
 
 static size_t	ft_strlen_printf(const char *s);
 
-void	ft_putncount_str(char *str, int *size)
+void	ft_putncount_str(int fd, char *str, int *size)
 {
 	int	strlen;
 
 	strlen = ft_strlen_printf(str);
 	if (!str)
-		ft_putncount_str("(null)", size);
-	else if (write(1, str, strlen) == -1)
+		ft_putncount_str(fd, "(null)", size);
+	else if (write(fd, str, strlen) == -1)
 		*size = -1;
 	else
 		*size += strlen;

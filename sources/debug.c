@@ -14,14 +14,14 @@ static const char *realloc_tag(t_event e) {
 }
 
 static void print_event(t_event e) {
-    ft_printf("@ %s:[%p] %c  ", program_invocation_name, e.caller, e.op);
+    ft_printf(1, "@ %s:[%p] %c  ", program_invocation_name, e.caller, e.op);
 
     if (e.op == '+') {
-        ft_printf("%p size=%zu%s\n", e.ptr_out, e.size, e.ptr_out ? "" : "   (failed)");
+        ft_printf(1, "%p size=%zu%s\n", e.ptr_out, e.size, e.ptr_out ? "" : "   (failed)");
     } else if (e.op == '-') {
-        ft_printf("%p\n", e.ptr_in);
+        ft_printf(1, "%p\n", e.ptr_in);
     } else if (e.op == '>') {
-        ft_printf("%p -> %p size=%zu   (%s)\n", e.ptr_in, e.ptr_out, e.size, realloc_tag(e));
+        ft_printf(1, "%p -> %p size=%zu   (%s)\n", e.ptr_in, e.ptr_out, e.size, realloc_tag(e));
     }
 }
 
@@ -38,7 +38,7 @@ void show_alloc_mem_ex(void) {
     pthread_mutex_lock(&g_lock);
     size_t n = count < HISTORY_LENGTH ? count : HISTORY_LENGTH;
 
-    ft_printf("= Start\n");
+    ft_printf(1, "= Start\n");
     for (size_t i = count - n; i < count; i++)
         print_event(history[i % HISTORY_LENGTH]);
     pthread_mutex_unlock(&g_lock);

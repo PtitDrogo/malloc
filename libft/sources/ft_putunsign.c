@@ -14,18 +14,18 @@
 
 static unsigned int	ft_base_length(char *base);
 
-void	ft_putunsign(size_t nbr, char *base, int *size)
+void	ft_putunsign(int fd, size_t nbr, char *base, int *size)
 {
 	unsigned int		base_len;
 
 	base_len = ft_base_length(base);
 	if (nbr >= base_len && *size != -1)
 	{
-		ft_putunsign(nbr / base_len, base, size);
-		ft_putunsign(nbr % base_len, base, size);
+		ft_putunsign(fd, nbr / base_len, base, size);
+		ft_putunsign(fd, nbr % base_len, base, size);
 	}
 	else if (nbr < base_len && *size != -1)
-		ft_putncount_char(base[nbr], size);
+		ft_putncount_char(fd, base[nbr], size);
 }
 
 static unsigned int	ft_base_length(char *base)

@@ -12,7 +12,7 @@
 
 #include "libft.h"
 
-void	ft_putnbr(int nbr, int *size)
+void	ft_putnbr(int fd, int nbr, int *size)
 {
 	long long	real_nbr;
 	int			digit;
@@ -21,16 +21,16 @@ void	ft_putnbr(int nbr, int *size)
 	if (real_nbr < 0 && *size != -1)
 	{
 		real_nbr *= -1;
-		ft_putncount_char('-', size);
+		ft_putncount_char(fd, '-', size);
 	}
 	if (real_nbr >= 10 && *size != -1)
 	{
-		ft_putnbr(real_nbr / 10, size);
-		ft_putnbr(real_nbr % 10, size);
+		ft_putnbr(fd, real_nbr / 10, size);
+		ft_putnbr(fd, real_nbr % 10, size);
 	}
 	else if (real_nbr < 10 && *size != -1)
 	{
 		digit = real_nbr + '0';
-		ft_putncount_char(digit, size);
+		ft_putncount_char(fd, digit, size);
 	}
 }

@@ -40,12 +40,12 @@ char	*final_check(char *line);
 void	*free_and_null(char *line);
 char	*get_next_line(int fd);
 ///printf///
-void	ft_putncount_str(char *str, int *size);
-void	ft_putncount_char(char c, int *size);
-void	ft_putnbr(int nbr, int *size);
-void	ft_putunsign(size_t nbr, char *base, int *size);
-void	ft_print_ptr(unsigned long long ptr, int *size);
-int		ft_printf(const char *text, ...);
+void	ft_putncount_str(int fd, char *str, int *size);
+void	ft_putncount_char(int fd, char c, int *size);
+void	ft_putnbr(int fd, int nbr, int *size);
+void	ft_putunsign(int fd, size_t nbr, char *base, int *size);
+void	ft_print_ptr(int fd, unsigned long long ptr, int *size);
+int		ft_printf(int fd, const char *text, ...);
 
 //libft//
 int		ft_atoi(const char *nptr);

@@ -12,9 +12,9 @@
 
 #include "libft.h"
 
-void	ft_putncount_char(char c, int *size)
+void	ft_putncount_char(int fd, char c, int *size)
 {
-	if (write(1, &c, 1) == -1)
+	if (write(fd, &c, 1) == -1)
 		*size = -1;
 	else
 		*size += 1;
