@@ -5,17 +5,20 @@ endif
 NAME       = libft_malloc_$(HOSTTYPE).so
 LINK       = libft_malloc.so
 
-SRCS_DIR   = sources
+SRCS_DIR   = src
 OBJS_DIR   = .objs
 HEADER_DIR = includes
 LIBFT_DIR  = libft
 LIBFT      = $(LIBFT_DIR)/libft.a
 
-SRCS       = $(SRCS_DIR)/ft_malloc.c \
-			 $(SRCS_DIR)/debug/hex_dump.c \
-			 $(SRCS_DIR)/debug/show_mem_ex.c \
-			 $(SRCS_DIR)/ft_malloc_env.c
-				
+SRCS       = $(SRCS_DIR)/api.c \
+			 $(SRCS_DIR)/alloc.c \
+			 $(SRCS_DIR)/zone.c \
+			 $(SRCS_DIR)/block.c \
+			 $(SRCS_DIR)/debug.c \
+			 $(SRCS_DIR)/show.c \
+			 $(SRCS_DIR)/env.c
+
 OBJS       = $(SRCS:$(SRCS_DIR)/%.c=$(OBJS_DIR)/%.o)
 
 CC         = cc
@@ -33,7 +36,7 @@ all: $(NAME)
 $(LIBFT): FORCE
 	@$(MAKE) --no-print-directory -C $(LIBFT_DIR) CFLAGS="-Wall -Wextra -Werror -fPIC"
 
-$(OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(HEADER_DIR)/ft_malloc.h
+$(OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(HEADER_DIR)/ft_malloc.h $(HEADER_DIR)/internal.h
 	@mkdir -p $(@D)
 	@echo "$(YELLOW)Compiling [$<]$(RESET)"
 	@$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@

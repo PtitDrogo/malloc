@@ -1,4 +1,4 @@
-#include "ft_malloc_env.h"
+#include "internal.h"
 
 static t_env_vars g_env;
 
@@ -28,4 +28,4 @@ const t_env_vars *get_env(void) {
     return &g_env;
 }
 
-void increment_alloc_count() { g_env.alloc_count++; }
+void increment_alloc_count(void) { g_env.alloc_count++; }

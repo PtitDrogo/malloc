@@ -1,5 +1,4 @@
-#include "ft_malloc.h"
-#include "debug.h"
+#include "internal.h"
 
 static const char *g_zone_names[] = {"TINY", "SMALL", "LARGE"};
 
@@ -78,5 +77,29 @@ void show_hex_dump(void *ptr) {
             b = (z->type == LARGE) ? NULL : next_block(z, b);
         }
     }
+    pthread_mutex_unlock(&g_lock);
+}
+static void print_zone(const t_zone_hdr *zone, size_t *total) {
+    ft_printf(1, "%s : %p\n", g_zone_names[zone->type], (void *)zone);
+
+    const t_block_hdr *block = (const t_block_hdr *)(zone + 1);
+    while (block) {
+        if (block->used) {
+            char *start = (char *)(block + 1);
+            ft_printf(1, "%p - %p : %zu bytes\n", start, start + block->size, block->size);
+            *total += block->size;
+        }
+        block = (zone->type == LARGE) ? NULL : next_block(zone, block);
+    }
+}
+
+void show_alloc_mem(void) {
+    pthread_mutex_lock(&g_lock);
+    size_t total = 0;
+
+    for (t_zone_hdr *z = g_heap; z; z = z->next) {
+        print_zone(z, &total);
+    }
+    ft_printf(1, "Total : %zu bytes\n", total);
     pthread_mutex_unlock(&g_lock);
 }

@@ -88,7 +88,7 @@ $(NAME):	$(OBJS)
 
 clean:
 	@echo "$(YELLOW)cleaning files$(RESET)"
-	@$(RM) $(OBJS) rm -rf $(OBJS_DIR)
+	@$(RM) -r $(OBJS_DIR)
 	@printf $(UP)$(CUT)
 	@echo "$(GREEN)$(NAME) files deleted !$(RESET)"
 
