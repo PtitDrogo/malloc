@@ -1,4 +1,5 @@
 #include "ft_malloc.h"
+#include "ft_malloc_env.h"
 #include "../includes/debug.h"
 #include <pthread.h>
 #include <stdint.h>
@@ -56,12 +57,8 @@ static bool has_other_zone_of_type(t_zone_hdr *self) {
     return false;
 }
 
-static int g_scribble = -1;
-
 static void paint(void *p, size_t n, unsigned char c) {
-    if (g_scribble < 0)
-        g_scribble = getenv("FT_MALLOC_SCRIBBLE") != NULL || getenv("FT_MALLOC_CHECK_UAF") != NULL;
-    if (g_scribble)
+    if (env()->scribble)
         ft_memset(p, c, n);
 }
 
