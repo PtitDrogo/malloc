@@ -10,8 +10,10 @@
 
 #include "libft.h"
 #include <fcntl.h>
+#include <pthread.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
@@ -21,12 +23,12 @@
 
 #define ALLOCS_PER_ZONE 128
 
-
 #define ALIGN16(n) (((n) + 15) & ~(size_t)15)
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 #define SCRIBBLE_USED 0x75
 #define SCRIBBLE_FREE 0x66
+#define SCRIBBLE_CANARY 0x63
 
 typedef enum e_zone_type { TINY, SMALL, LARGE } t_zone_type;
 
@@ -48,6 +50,11 @@ typedef struct s_meta_data_ptr {
     t_zone_hdr *prev;
 } t_meta_data_ptr;
 
+// utils
+t_meta_data_ptr find_meta_data(const void *ptr);
+t_block_hdr *next_block(const t_zone_hdr *z, const t_block_hdr *b);
+
+// api
 void *malloc(size_t size);
 void free(void *ptr);
 void *realloc(void *ptr, size_t size);

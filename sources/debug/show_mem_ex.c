@@ -1,4 +1,5 @@
 #include "ft_malloc.h"
+#include "ft_malloc_env.h"
 #include "debug.h"
 
 static const char *realloc_tag(t_event e) {
@@ -30,7 +31,7 @@ static size_t count = 0;
 
 void record(t_event e) {
     history[count++ % HISTORY_LENGTH] = e;
-    if (getenv("FT_MALLOC_VERBOSE"))
+    if (get_env()->verbose)
         print_event(e);
 }
 

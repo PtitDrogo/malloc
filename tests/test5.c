@@ -12,18 +12,22 @@ int main() {
     char *b = malloc(500);
     char *c = malloc(500);
     char *d = malloc(500);
-    char *awd = malloc(5000);
-    char *pp = malloc(5000);
-    char *ppp = malloc(5000);
-    char *zz = malloc(5000);
-    free(awd);
-    free(pp);
-    free(ppp);
-    free(zz);
+    // char *awd = malloc(5000);
+    // char *pp = malloc(5000);
+    // char *ppp = malloc(5000);
+    // char *zz = malloc(5000);
+    // free(awd);
+    // free(pp);
+    // free(ppp);
+    // free(zz);
     memcpy(a, "Salut la team", 14);
     memcpy(b, "Salut la team 1", 16);
     memcpy(c, "Salut la team 2", 16);
     memcpy(d, "Salut la team 3", 16);
+    show_hex_dump(a);
+    char *x = realloc(a, 10);
+    memcpy(x, "Salut la team", 15);
+    free(x);
 
     // printf("\n");
 

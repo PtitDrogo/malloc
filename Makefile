@@ -12,7 +12,8 @@ LIBFT_DIR  = libft
 LIBFT      = $(LIBFT_DIR)/libft.a
 
 SRCS       = $(SRCS_DIR)/ft_malloc.c \
-			 $(SRCS_DIR)/debug.c \
+			 $(SRCS_DIR)/debug/hex_dump.c \
+			 $(SRCS_DIR)/debug/show_mem_ex.c \
 			 $(SRCS_DIR)/ft_malloc_env.c
 				
 OBJS       = $(SRCS:$(SRCS_DIR)/%.c=$(OBJS_DIR)/%.o)

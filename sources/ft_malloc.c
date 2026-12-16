@@ -1,13 +1,11 @@
 #include "ft_malloc.h"
-#include "../includes/debug.h"
+#include "debug.h"
 #include "ft_malloc_env.h"
-#include <pthread.h>
-#include <stdint.h>
 
-static t_zone_hdr *g_heap = NULL;
+t_zone_hdr *g_heap = NULL;
 pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
-t_zone_type get_alloc_type(size_t size) {
+static t_zone_type get_alloc_type(size_t size) {
     int alloc_type;
     if (size <= 128) {
         alloc_type = TINY;
@@ -19,15 +17,9 @@ t_zone_type get_alloc_type(size_t size) {
     return alloc_type;
 }
 
-static size_t get_page_size(void) {
-    static size_t page_size = 0;
-    if (page_size == 0)
-        page_size = (size_t)sysconf(_SC_PAGESIZE);
-    return page_size;
-}
-static size_t get_block_size(t_zone_type alloc_type) { return get_page_size() / (alloc_type == TINY ? 32 : 1); }
+static size_t get_block_size(t_zone_type alloc_type) { return get_env()->page_size / (alloc_type == TINY ? 32 : 1); }
 
-static t_block_hdr *next_block(const t_zone_hdr *z, const t_block_hdr *b) {
+t_block_hdr *next_block(const t_zone_hdr *z, const t_block_hdr *b) {
     char *next = (char *)(b + 1) + ALIGN16(b->size);
 
     if (next >= (char *)z + z->total_size)
@@ -35,16 +27,16 @@ static t_block_hdr *next_block(const t_zone_hdr *z, const t_block_hdr *b) {
     return (t_block_hdr *)next;
 }
 
-size_t to_mmap_size(size_t size) {
+static size_t to_mmap_size(size_t size) {
     t_zone_type alloc_type = get_alloc_type(size);
     size_t new_size;
     if (alloc_type == LARGE) {
-        new_size = size + sizeof(t_block_hdr);
+        new_size = ALIGN16(size) + sizeof(t_block_hdr);
     } else {
         new_size = (get_block_size(alloc_type) + sizeof(t_block_hdr)) * ALLOCS_PER_ZONE;
     }
 
-    size_t page = sysconf(_SC_PAGESIZE);
+    size_t page = get_env()->page_size;
     return (new_size + sizeof(t_zone_hdr) + page - 1) / page * page;
 }
 
@@ -58,8 +50,27 @@ static bool has_other_zone_of_type(t_zone_hdr *self) {
 }
 
 static void paint(void *p, size_t n, unsigned char c) {
-    if (env()->scribble)
+    if (get_env()->scribble)
         ft_memset(p, c, n);
+}
+
+static void check_canary(const t_block_hdr *b) {
+    if (!get_env()->canary)
+        return ;
+    const unsigned char *p = (const unsigned char *)(b + 1);
+    size_t cap = ALIGN16(b->size);
+
+    for (size_t i = b->size; i < cap; i++)
+        if (p[i] != SCRIBBLE_CANARY) {
+            ft_printf(2, "free(): buffer overflow detected at %p\n", (void *)p);
+            abort();
+        }
+}
+
+static void set_canary(t_block_hdr *b) {
+    size_t cap = ALIGN16(b->size);
+    if (get_env()->canary && cap > b->size)
+        ft_memset((char *)(b + 1) + b->size, SCRIBBLE_CANARY, cap - b->size);
 }
 
 // block is free, and b->size is aligned
@@ -132,7 +143,7 @@ static t_zone_hdr *create_zone(size_t size) {
     return zone;
 }
 
-static t_meta_data_ptr find_meta_data(const void *ptr) {
+t_meta_data_ptr find_meta_data(const void *ptr) {
     t_zone_hdr *prev = NULL;
     for (t_zone_hdr *z = g_heap; z; prev = z, z = z->next) {
         if ((char *)ptr <= (char *)z || (char *)ptr >= (char *)z + z->total_size)
@@ -163,9 +174,16 @@ static void coalesce(t_zone_hdr *zone) {
     }
 }
 
-void *malloc_unlocked(size_t size) {
-    if (size == 0 || size > SIZE_MAX - 15 - sizeof(t_zone_hdr) - sizeof(t_block_hdr) - get_page_size())
+static void *malloc_unlocked(size_t size) {
+    if (size == 0 || size > SIZE_MAX - 15 - sizeof(t_zone_hdr) - sizeof(t_block_hdr) - get_env()->page_size)
         return NULL;
+
+    if (get_env()->fail_at) {
+        increment_alloc_count();
+        if (get_env()->alloc_count == get_env()->fail_at) {
+            return NULL;
+        }
+    }
 
     t_zone_type alloc_type = get_alloc_type(size);
 
@@ -176,14 +194,14 @@ void *malloc_unlocked(size_t size) {
             for (t_block_hdr *b = (t_block_hdr *)(zone + 1); b; b = next_block(zone, b)) {
                 if (b->used || b->size < ALIGN16(size))
                     continue;
-                if (getenv("FT_MALLOC_CHECK_UAF") && !is_intact(b)) {
-                    ft_printf(1, "malloc(): use after free detected in free block at %p\n",
-                              (void *)(b + 1)); // write to 2 later.
+                if (get_env()->check_uaf && !is_intact(b)) {
+                    ft_printf(2, "malloc(): use after free detected in free block at %p\n", (void *)(b + 1));
                     abort();
                 }
                 split(b, size);
                 zone->used_count++;
                 paint(b + 1, size, SCRIBBLE_USED);
+                set_canary(b);
                 return b + 1;
             }
         }
@@ -196,11 +214,12 @@ void *malloc_unlocked(size_t size) {
 
     void *result = (char *)zone + sizeof(t_zone_hdr) + sizeof(t_block_hdr);
     paint(result, size, SCRIBBLE_USED);
+    set_canary((t_block_hdr *)(zone + 1));
     return result;
 }
 
 // we don't trust ptr, hence this implementation.
-void free_unlocked(void *ptr) {
+static void free_unlocked(void *ptr) {
     if (ptr == NULL) {
         return;
     }
@@ -211,13 +230,13 @@ void free_unlocked(void *ptr) {
     if (!block || !zone)
         return;
     if (!block->used) {
-        if (getenv("FT_MALLOC_CHECK_DOUBLE_FREE")) {
-            write(2, "free(): double free detected\n", 30);
+        if (get_env()->check_double_free) {
+            ft_printf(2, "free(): double free detected at %p\n", block + 1);
             abort();
         }
         return;
     }
-
+    check_canary(block);
     block->used = false;
     zone->used_count--;
     if (zone->type == LARGE) {
@@ -237,7 +256,7 @@ void free_unlocked(void *ptr) {
     return;
 }
 
-void *realloc_unlocked(void *ptr, size_t size) {
+static void *realloc_unlocked(void *ptr, size_t size) {
     if (!ptr)
         return malloc_unlocked(size);
     if (size == 0) {
@@ -249,15 +268,18 @@ void *realloc_unlocked(void *ptr, size_t size) {
     if (!ptr_hdrs.block || !ptr_hdrs.block->used)
         return NULL;
 
+    check_canary(ptr_hdrs.block);
+
     size_t capacity = ALIGN16(ptr_hdrs.block->size);
     if (size <= capacity) {
         if (ptr_hdrs.zone->type == LARGE) {
             ptr_hdrs.block->size = size;
         } else {
             ptr_hdrs.block->size = capacity;
-            split(ptr_hdrs.block, size); // creates a free block from the leftover
-            coalesce(ptr_hdrs.zone);     // merges it with a free neighbor
+            split(ptr_hdrs.block, size);
+            coalesce(ptr_hdrs.zone); 
         }
+        set_canary(ptr_hdrs.block);
         return ptr;
     }
 
@@ -318,87 +340,7 @@ void show_alloc_mem(void) {
     pthread_mutex_unlock(&g_lock);
 }
 
-static const char *g_zone_names[] = {"TINY", "SMALL", "LARGE"};
-
-static void print_block_meta(const t_zone_hdr *z, const t_block_hdr *b) {
-    size_t capacity = (z->type == LARGE) ? b->size : ALIGN16(b->size);
-
-    ft_printf(1, "+-- BLOCK [%s] -------------------------------------------\n", b->used ? "USED" : "FREE");
-    ft_printf(1, "| size   : %zu bytes (+%zu padding)\n", b->size, capacity - b->size);
-    ft_printf(1, "| offset : +%zu from zone start\n", (size_t)((const char *)b - (const char *)z));
-    ft_printf(1, "| zone   : %s, %zu blocks used\n", g_zone_names[z->type], z->used_count);
-    ft_printf(1, "+--------------------------------------------------------\n");
-}
-
-static void put_byte(unsigned char c) {
-    static const char hex[] = "0123456789abcdef";
-
-    ft_printf(1, "%c%c ", hex[c >> 4], hex[c & 0xF]);
-}
-// Work on this
-static void hex_line(const unsigned char *p, size_t n) {
-    char ascii[17] = {0};
-
-    ft_printf(1, "%p:  ", (const void *)p);
-    for (size_t i = 0; i < 16; i++) {
-        if (i < n) {
-            put_byte(p[i]);
-            ascii[i] = (p[i] >= 32 && p[i] < 127) ? p[i] : '.';
-        } else {
-            ft_printf(1, "   ");
-        }
-        if (i == 7)
-            ft_printf(1, " ");
-    }
-    ft_printf(1, " |%s|\n", ascii);
-}
-
-static void hex_dump_block(const t_zone_hdr *z, const t_block_hdr *b) {
-    const unsigned char *data = (const unsigned char *)(b + 1);
-
-    print_block_meta(z, b);
-    if (!b->used) {
-        ft_printf(1, "  (free, contents not shown)\n\n");
-        return;
-    }
-
-    for (size_t off = 0; off < b->size; off += 16)
-        hex_line(data + off, MIN((size_t)16, b->size - off));
-    ft_printf(1, "\n");
-}
-
-void show_hex_dump(void *ptr) {
-    const t_zone_hdr *z;
-    const t_block_hdr *start_block = NULL;
-
-    pthread_mutex_lock(&g_lock);
-    z = g_heap;
-    if (ptr) {
-        t_meta_data_ptr meta = find_meta_data(ptr);
-        if (!meta.block) {
-            ft_printf(1, "could not find ptr\n");
-            pthread_mutex_unlock(&g_lock);
-            return;
-        }
-        z = meta.zone;
-        start_block = meta.block;
-    }
-
-    for (; z; z = z->next) {
-        ft_printf(1, "==== %s ZONE %p | %zu bytes | %zu used ====\n\n", g_zone_names[z->type], (const void *)z,
-                  z->total_size, z->used_count);
-
-        const t_block_hdr *b = start_block ? start_block : (const t_block_hdr *)(z + 1);
-        start_block = NULL;
-        while (b) {
-            hex_dump_block(z, b);
-            b = (z->type == LARGE) ? NULL : next_block(z, b);
-        }
-    }
-    pthread_mutex_unlock(&g_lock);
-}
-
 __attribute__((destructor)) static void report_at_exit(void) {
-    if (getenv("FT_MALLOC_SHOW_AT_EXIT"))
+    if (get_env()->show_at_exit)
         show_alloc_mem();
 }
