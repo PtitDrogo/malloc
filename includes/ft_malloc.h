@@ -1,7 +1,9 @@
 #ifndef MALLOC_H
 #define MALLOC_H
 
-#define _DEFAULT_SOURCE
+#ifndef _DEFAULT_SOURCE
+# define _DEFAULT_SOURCE
+#endif
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -60,5 +62,6 @@ void free(void *ptr);
 void *realloc(void *ptr, size_t size);
 void show_alloc_mem(void);
 void show_hex_dump(void *ptr);
+void *calloc(size_t n, size_t size);
 
 #endif

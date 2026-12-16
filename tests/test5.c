@@ -24,7 +24,7 @@ int main() {
     memcpy(b, "Salut la team 1", 16);
     memcpy(c, "Salut la team 2", 16);
     memcpy(d, "Salut la team 3", 16);
-    show_hex_dump(a);
+    // show_hex_dump();
     char *x = realloc(a, 10);
     memcpy(x, "Salut la team", 15);
     free(x);
@@ -34,13 +34,14 @@ int main() {
     // malloc(15);
     // show_hex_dump(a);
 
-    // show_alloc_mem();
     free(b);
     free(c);
     // show_alloc_mem();
     // show_hex_dump(NULL);
     free(a);
     free(d);
+    malloc(20);
+    show_alloc_mem();
 
     return (0);
 }

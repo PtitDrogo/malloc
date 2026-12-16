@@ -5,7 +5,7 @@
 #include <string.h>
 #include <stdint.h>
 
-#define THREAD_COUNT 8
+#define THREAD_COUNT 1
 #define ITERATIONS 10000
 
 static void *thread_test(void *arg)

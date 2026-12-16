@@ -56,7 +56,7 @@ static void paint(void *p, size_t n, unsigned char c) {
 
 static void check_canary(const t_block_hdr *b) {
     if (!get_env()->canary)
-        return ;
+        return;
     const unsigned char *p = (const unsigned char *)(b + 1);
     size_t cap = ALIGN16(b->size);
 
@@ -97,9 +97,9 @@ static void unlink_list(const t_zone_hdr *cur, t_zone_hdr *prev) {
 
 static void link_list(t_zone_hdr *zone) {
     t_zone_hdr **link = &g_heap;
-    while (*link) {
+    while (*link && (uintptr_t)*link < (uintptr_t)zone)
         link = &(*link)->next;
-    }
+    zone->next = *link;
     *link = zone;
 }
 
@@ -118,7 +118,6 @@ static t_zone_hdr *create_zone(size_t size) {
 
     void *ptr = mmap(NULL, total_size, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
     if (ptr == MAP_FAILED) {
-        perror("mmap");
         return NULL;
     }
 
@@ -168,19 +167,24 @@ static void coalesce(t_zone_hdr *zone) {
         t_block_hdr *next_b = next_block(zone, block);
         if (next_b && !block->used && !next_b->used) {
             block->size += sizeof(t_block_hdr) + next_b->size;
-            paint(block + 1, block->size, SCRIBBLE_FREE);
+            paint(next_b, sizeof(t_block_hdr), SCRIBBLE_FREE);
         } else
             block = next_b;
     }
 }
 
 static void *malloc_unlocked(size_t size) {
-    if (size == 0 || size > SIZE_MAX - 15 - sizeof(t_zone_hdr) - sizeof(t_block_hdr) - get_env()->page_size)
+    if (size == 0)
         return NULL;
-
+    if (size > SIZE_MAX - 15 - sizeof(t_zone_hdr) - sizeof(t_block_hdr) - get_env()->page_size) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    
     if (get_env()->fail_at) {
         increment_alloc_count();
         if (get_env()->alloc_count == get_env()->fail_at) {
+            errno = ENOMEM;
             return NULL;
         }
     }
@@ -218,6 +222,15 @@ static void *malloc_unlocked(size_t size) {
     return result;
 }
 
+static void check_invalid_free(void *ptr) {
+    for (t_zone_hdr *z = g_heap; z && get_env()->check_double_free; z = z->next) {
+        if ((char *)ptr > (char *)z && (char *)ptr < (char *)z + z->total_size) {
+            ft_printf(2, "free(): invalid pointer %p\n", ptr);
+            abort();
+        }
+    }
+}
+
 // we don't trust ptr, hence this implementation.
 static void free_unlocked(void *ptr) {
     if (ptr == NULL) {
@@ -227,8 +240,10 @@ static void free_unlocked(void *ptr) {
     t_meta_data_ptr ptr_hdrs = find_meta_data(ptr);
     t_block_hdr *block = ptr_hdrs.block;
     t_zone_hdr *zone = ptr_hdrs.zone;
-    if (!block || !zone)
+    if (!block || !zone) {
+        check_invalid_free(ptr);
         return;
+    }
     if (!block->used) {
         if (get_env()->check_double_free) {
             ft_printf(2, "free(): double free detected at %p\n", block + 1);
@@ -277,7 +292,7 @@ static void *realloc_unlocked(void *ptr, size_t size) {
         } else {
             ptr_hdrs.block->size = capacity;
             split(ptr_hdrs.block, size);
-            coalesce(ptr_hdrs.zone); 
+            coalesce(ptr_hdrs.zone);
         }
         set_canary(ptr_hdrs.block);
         return ptr;
@@ -339,6 +354,22 @@ void show_alloc_mem(void) {
     ft_printf(1, "Total : %zu bytes\n", total);
     pthread_mutex_unlock(&g_lock);
 }
+
+void *calloc(size_t n, size_t size) {
+    if (size && n > SIZE_MAX / size) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    void *p = malloc(n * size);
+    if (p)
+        ft_memset(p, 0, n * size);
+    return p;
+}
+
+static void lock_heap(void) { pthread_mutex_lock(&g_lock); }
+static void unlock_heap(void) { pthread_mutex_unlock(&g_lock); }
+
+__attribute__((constructor)) static void setup_fork(void) { pthread_atfork(lock_heap, unlock_heap, unlock_heap); }
 
 __attribute__((destructor)) static void report_at_exit(void) {
     if (get_env()->show_at_exit)

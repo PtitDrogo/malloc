@@ -5,15 +5,15 @@
 
 typedef struct s_env_vars {
     bool initialized;
-    bool scribble;          // FT_MALLOC_SCRIBBLE
-    bool verbose;           // FT_MALLOC_VERBOSE
-    bool show_at_exit;      // FT_MALLOC_SHOW_AT_EXIT
-    bool check_uaf;         // FT_MALLOC_CHECK_UAF
-    bool canary;            // FT_MALLOC_CANARY
-    bool check_double_free; // FT_MALLOC_CHECK_DOUBLE_FREE
+    bool scribble;
+    bool verbose;
+    bool show_at_exit;
+    bool check_uaf;
+    bool canary;
+    bool check_double_free;
 
-    size_t fail_at;         // FT_MALLOC_FAIL_AT=N (0 = disabled)
-    size_t alloc_count;     // runtime counter for fail_at
+    size_t fail_at; // 0 = ignore
+    size_t alloc_count;
 
     size_t page_size;
 } t_env_vars;
