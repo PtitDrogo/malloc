@@ -44,7 +44,7 @@ $(OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(HEADER_DIR)/ft_malloc.h $(HEADER_DIR)/interna
 
 $(NAME): $(OBJS) $(LIBFT)
 	@echo "$(YELLOW)Linking [$@]$(RESET)"
-	@$(CC) -shared -o $@ $(OBJS) $(LIBFT) -pthread
+	@$(CC) -shared -o $@ $(OBJS) $(LIBFT) -pthread -Wl,--version-script=exports.map
 	@ln -sf $(NAME) $(LINK)
 	@printf $(UP)$(CUT)
 	@echo "$(GREEN)$(NAME) compiled!$(RESET)"

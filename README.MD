@@ -7,7 +7,7 @@ mmap() is a very fun function that we will be using to allocate memory for our m
 Understanding even a little bit what mmap and does is a great place to start.
 It's actually used for many things, just for malloc, but for our intent and purposes, this is it
 
-![alt text](image.png)
+![alt text](./pictures/image.png)
 
 Some helpful Definition:
 
@@ -86,7 +86,7 @@ And that's it for mmap ! It gives us some pages of memory, that we will then hav
 
 ## The Subject main strat
 
-![alt text](image-1.png)
+![alt text](./pictures/image-1.png)
 
 The subject is ADAMANT about us creating 3 different type of `zones` for our allocation, each containing at least 100 `blocks` of memory (we have chosen 128 per zones because we love multiples of 2).
 
@@ -121,7 +121,7 @@ we do two malloc of 10 back to back, each will take 128 bytes of memory in their
 
 Defragmentation is a problem then better described assuming we dont make these huge blocks
 
-![alt text](image-2.png)
+![alt text](./pictures/image-2.png)
 
 If you do not combine the blocks, a malloc of 200 will completely skip the 200 available space on disk, purely because it was artificially
 divided in two blocks.
@@ -214,7 +214,7 @@ There's some flags and additionnal debugging functions
 | `FT_MALLOC_SCRIBBLE`          | Fills allocated and freed memory with marker bytes. |
 | `FT_MALLOC_CHECK_UAF`         | Detects writes to freed memory.                     |
 | `FT_MALLOC_CANARY`            | Detects small buffer overflows.                     |
-| `FT_MALLOC_CHECK_DOUBLE_FREE` | Detects double or invalid frees.                  |
+| `FT_MALLOC_CHECK_DOUBLE_FREE` | Detects double or invalid frees.                    |
 | `FT_MALLOC_FAIL_AT=N`         | Makes the Nth allocation fail.                      |
 
 ## Functions
@@ -229,6 +229,6 @@ There's some flags and additionnal debugging functions
 
 I've had fun coding Malloc and I learned a bunch, and theres many little things I haven't mentionned that were fun to do and reminded me on my work in cyber security on rainfall/override. If you wanna chat about allocating strategies or security strategies, hit me up ! Ive only scratched the surface
 
-![alt text](image-3.png)
+![alt text](./pictures/image-3.png)
 
-![alt text](image-4.png)
+![alt text](./pictures/image-4.png)
